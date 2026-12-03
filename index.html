@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Misión: Cero Desperdicio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <h1> Misión: Cero Desperdicio</h1>
+    <!-- Lienzo principal donde se dibuja el juego -->
+    <canvas id="gameCanvas" width="800" height="550"></canvas>
+
+    <!-- Pantalla de Inicio Renovada -->
+    <div id="startScreen" class="overlay menu-bg">
+      <div class="menu-card">
+        <div class="badge">💧 EDICIÓN ECOLÓGICA</div>
+        <h2>Misión: Cero Desperdicio</h2>
+        <p class="subtitle">
+          Recorre la casa de 2 pisos y repara las fugas antes de que se agote la reserva de agua.
+        </p>
+
+        <div class="features-grid">
+          <div class="feat-item"><span>🏠</span> 20 Niveles</div>
+          <div class="feat-item"><span>🔧</span> 4 Mini-juegos</div>
+          <div class="feat-item"><span>⚡</span> Cartas de Mejora</div>
+        </div>
+                <div id="recordBox" class="feat-item" style="margin-bottom: 18px; border-color: #f1c40f; color: #f1c40f;">
+          🏆 Récord: Nivel 1 | 0 L ahorrados
+        </div>
+
+
+        <button id="startBtn" class="btn btn-large">▶ Comenzar Misión</button>
+      </div>
+    </div>
+
+    <!-- Pantalla de Pausa (Tecla ESC) -->
+    <div id="pauseScreen" class="overlay hidden">
+      <div class="menu-card">
+        <h2>⏸ Juego en Pausa</h2>
+        <p class="subtitle">La reserva de agua está detenida mientras descansas.</p>
+        <div class="pause-buttons">
+          <button id="resumeBtn" class="btn">▶ Continuar</button>
+          <button id="quitBtn" class="btn btn-secondary">🏠 Salir al Menú</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla de Fin de Partida (Victoria o Derrota) -->
+    <div id="endScreen" class="overlay hidden">
+      <div class="menu-card">
+        <h2 id="endTitle">¡Misión Cumplida!</h2>
+        <p id="endMessage">Lograste cuidar el agua de toda la casa.</p>
+        <button id="restartBtn" class="btn">↻ Jugar de nuevo</button>
+      </div>
+    </div>
+
+
+  <!-- Barra de controles y botón de audio -->
+  <div class="controls-bar">
+    <span>Mover: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o <kbd>Flechas</kbd></span>
+    <span>Interactuar: <kbd>E</kbd></span>
+    <span>Cancelar: <kbd>ESC</kbd></span>
+    <span>Mini-juegos: Teclado / <kbd>Mouse</kbd></span>
+    <button id="muteBtn" class="btn" style="padding: 2px 12px; font-size: 0.85rem;">🔊 Sonido</button>
+  </div>
+
+  <!-- Scripts del juego (ordenados: primero audio, luego lógica principal) -->
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
