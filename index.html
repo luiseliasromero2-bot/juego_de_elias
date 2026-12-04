@@ -2,17 +2,17 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Misión: Cero Desperdicio</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <h1> Misión: Cero Desperdicio</h1>
-    <!-- Lienzo principal donde se dibuja el juego -->
+  <h1>💧 Misión: Cero Desperdicio</h1>
+
+  <div class="game-container">
     <canvas id="gameCanvas" width="800" height="550"></canvas>
 
-    <!-- Pantalla de Inicio Renovada -->
     <div id="startScreen" class="overlay menu-bg">
       <div class="menu-card">
         <div class="badge">💧 EDICIÓN ECOLÓGICA</div>
@@ -20,22 +20,18 @@
         <p class="subtitle">
           Recorre la casa de 2 pisos y repara las fugas antes de que se agote la reserva de agua.
         </p>
-
         <div class="features-grid">
           <div class="feat-item"><span>🏠</span> 20 Niveles</div>
           <div class="feat-item"><span>🔧</span> 4 Mini-juegos</div>
           <div class="feat-item"><span>⚡</span> Cartas de Mejora</div>
         </div>
-                <div id="recordBox" class="feat-item" style="margin-bottom: 18px; border-color: #f1c40f; color: #f1c40f;">
+        <div id="recordBox" class="feat-item" style="margin-bottom: 18px; border-color: #f1c40f; color: #f1c40f;">
           🏆 Récord: Nivel 1 | 0 L ahorrados
         </div>
-
-
         <button id="startBtn" class="btn btn-large">▶ Comenzar Misión</button>
       </div>
     </div>
 
-    <!-- Pantalla de Pausa (Tecla ESC) -->
     <div id="pauseScreen" class="overlay hidden">
       <div class="menu-card">
         <h2>⏸ Juego en Pausa</h2>
@@ -47,7 +43,6 @@
       </div>
     </div>
 
-    <!-- Pantalla de Fin de Partida (Victoria o Derrota) -->
     <div id="endScreen" class="overlay hidden">
       <div class="menu-card">
         <h2 id="endTitle">¡Misión Cumplida!</h2>
@@ -55,18 +50,32 @@
         <button id="restartBtn" class="btn">↻ Jugar de nuevo</button>
       </div>
     </div>
+  </div>
 
+  <!-- Controles táctiles -->
+  <div class="touch-controls">
+    <div class="direction-pad">
+      <button class="touch-btn direction-up"    data-hold="KeyW">▲</button>
+      <button class="touch-btn direction-left"  data-hold="KeyA">◀</button>
+      <button class="touch-btn direction-down"  data-hold="KeyS">▼</button>
+      <button class="touch-btn direction-right" data-hold="KeyD">▶</button>
+    </div>
+    <div class="action-pad">
+      <button class="touch-btn pause-btn" data-tap="Escape">⏸ / ✖</button>
+      <button id="dashBtn" class="touch-btn" data-tap="ShiftLeft" hidden>⚡</button>
+      <button class="touch-btn action-btn" data-tap="KeyE">🔧 Reparar</button>
+    </div>
+  </div>
 
-  <!-- Barra de controles y botón de audio -->
   <div class="controls-bar">
-    <span>Mover: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o <kbd>Flechas</kbd></span>
-    <span>Interactuar: <kbd>E</kbd></span>
-    <span>Cancelar: <kbd>ESC</kbd></span>
-    <span>Mini-juegos: Teclado / <kbd>Mouse</kbd></span>
+    <span class="desktop-help">Mover: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o <kbd>Flechas</kbd></span>
+    <span class="desktop-help">Interactuar: <kbd>E</kbd></span>
+    <span class="desktop-help">Cancelar: <kbd>ESC</kbd></span>
+    <span class="desktop-help">Mini-juegos: Teclado / <kbd>Mouse</kbd></span>
+    <span class="mobile-help">Sube/baja escaleras con ▲ ▼ · En mini-juegos toca la pantalla · ✖ cancela</span>
     <button id="muteBtn" class="btn" style="padding: 2px 12px; font-size: 0.85rem;">🔊 Sonido</button>
   </div>
 
-  <!-- Scripts del juego (ordenados: primero audio, luego lógica principal) -->
   <script src="audio.js"></script>
   <script src="game.js"></script>
 </body>
