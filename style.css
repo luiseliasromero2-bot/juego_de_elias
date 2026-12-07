@@ -283,3 +283,13 @@ kbd {
   .controls-bar span { display: none; }
   #muteBtn { padding: 4px 8px !important; font-size: 0.72rem !important; opacity: 0.85; }
 }
+* {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-btn, .btn, canvas {
+  touch-action: none;
+}
