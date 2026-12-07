@@ -836,3 +836,6 @@ function gameLoop(timestamp) {
     requestAnimationFrame(gameLoop);
   }
 }
+// Evita el menú de "copiar" y la selección de texto al mantener presionado
+document.addEventListener('selectstart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.preventDefault());
