@@ -3,7 +3,6 @@ const ctx = canvas.getContext('2d');
 const bgImage = new Image();
 bgImage.src = 'img/fondo_casa.png';
 
-
 const startScreen = document.getElementById('startScreen');
 const endScreen = document.getElementById('endScreen');
 const endTitle = document.getElementById('endTitle');
@@ -14,7 +13,7 @@ const muteBtn = document.getElementById('muteBtn');
 const pauseScreen = document.getElementById('pauseScreen');
 const resumeBtn = document.getElementById('resumeBtn');
 const quitBtn = document.getElementById('quitBtn');
-
+const dashBtn = document.getElementById('dashBtn');
 
 // --- CARGA DE SPRITES DEL PERSONAJE ---
 const spriteNames = ['idle', 'walk0', 'walk2', 'walk4', 'walk6', 'interact', 'climb0', 'climb1'];
@@ -23,7 +22,6 @@ spriteNames.forEach(name => {
   const img = new Image();
   img.src = `img/character_maleAdventurer_${name}.png`;
   sprites[name] = img;
-
 });
 
 let gameState = 'MENU';
@@ -40,16 +38,16 @@ let lastTime = 0;
 
 // --- SISTEMA DE MEJORAS (MÁXIMO 3) ---
 const playerUpgrades = {
-  speed: false,      // +30% velocidad
-  dash: false,       // Turbo con SHIFT cada 10s
-  fastFix: false,    // +30% progreso en mini-juegos
-  extraWater: false, // +12% reserva al reparar
-  ecoValves: false   // -20% drenaje de agua
+  speed: false,
+  dash: false,
+  fastFix: false,
+  extraWater: false,
+  ecoValves: false
 };
 
 const UPGRADE_POOL = [
   { id: 'speed', name: '👟 Botas Ligeras', desc: 'Aumenta tu velocidad al correr un 30%.' },
-  { id: 'dash', name: '⚡ Turbo Horizontal', desc: 'Presiona [SHIFT] para impulsarte rápido (10s recarga).' },
+  { id: 'dash', name: '⚡ Turbo Horizontal', desc: 'Presiona [SHIFT] o el botón ⚡ para impulsarte rápido (10s recarga).' },
   { id: 'fastFix', name: '🔧 Llave Maestra', desc: 'Reparas fugas un 30% más rápido en mini-juegos.' },
   { id: 'extraWater', name: '💧 Tanque Extra', desc: 'Recuperas el doble de agua (+12%) por reparación.' },
   { id: 'ecoValves', name: '🛡️ Válvulas Eco', desc: 'Reduce un 20% la pérdida de agua por fugas.' }
@@ -88,15 +86,16 @@ const leakSpots = [
 
 let activeLeak = null;
 let mgData = {};
+
 // --- RÉCORD LOCAL Y EVENTO DE LLUVIA ---
 let bestLevel = parseInt(localStorage.getItem('mcd_bestLevel')) || 1;
 let totalLitersSaved = parseInt(localStorage.getItem('mcd_totalLiters')) || 0;
 
 const rainEvent = {
   active: false,
-  timer: 14,     // Segundos hasta la próxima lluvia
-  duration: 9,   // Segundos que dura la nube en el jardín
-  x: 615,        // Ubicación en el Jardín (Piso 1)
+  timer: 14,
+  duration: 9,
+  x: 615,
   y: 512
 };
 
@@ -108,8 +107,11 @@ function updateRecordUI() {
 }
 updateRecordUI();
 
+function updateDashBtn() {
+  if (dashBtn) dashBtn.hidden = !playerUpgrades.dash;
+}
 
-
+// --- TECLADO ---
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
 
@@ -145,24 +147,31 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-canvas.addEventListener('mousemove', (e) => {
+// --- PUNTERO (MOUSE / TOUCH / LÁPIZ) ---
+function updatePointer(e) {
   const rect = canvas.getBoundingClientRect();
-  mouse.x = e.clientX - rect.left;
-  mouse.y = e.clientY - rect.top;
+  mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  updatePointer(e);
   if (gameState === 'MINIGAME' && activeLeak?.type === 'ROTATE' && mouse.down) {
     handleRotateDrag();
   }
 });
 
-canvas.addEventListener('mousedown', () => {
+canvas.addEventListener('pointerdown', (e) => {
+  updatePointer(e);
   mouse.down = true;
+  if (mgData) mgData.lastAngle = null;
+  canvas.setPointerCapture?.(e.pointerId);
+
   if (gameState === 'MINIGAME') {
     handleMinigameClick();
   } else if (gameState === 'UPGRADE') {
-    // Clic sobre alguna de las 3 cartas de mejora
     for (let i = 0; i < upgradeChoices.length; i++) {
       const cx = 80 + i * 225;
       const cy = 175;
@@ -174,11 +183,39 @@ canvas.addEventListener('mousedown', () => {
   }
 });
 
-window.addEventListener('mouseup', () => {
+function releasePointer() {
   mouse.down = false;
   if (mgData) mgData.lastAngle = null;
+}
+window.addEventListener('pointerup', releasePointer);
+window.addEventListener('pointercancel', releasePointer);
+
+// --- CONTROLES TÁCTILES ---
+// Botones que se mantienen presionados (movimiento)
+document.querySelectorAll('[data-hold]').forEach(btn => {
+  const code = btn.dataset.hold;
+  const press = (e) => { e.preventDefault(); keys[code] = true; btn.setPointerCapture?.(e.pointerId); };
+  const release = (e) => { e.preventDefault(); keys[code] = false; };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+  btn.addEventListener('lostpointercapture', release);
 });
 
+// Botones de un solo toque (E, ESC, SHIFT): simulan la tecla
+document.querySelectorAll('[data-tap]').forEach(btn => {
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: btn.dataset.tap }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: btn.dataset.tap }));
+  });
+});
+
+document.addEventListener('contextmenu', (e) => {
+  if (e.target.closest('.touch-controls') || e.target === canvas) e.preventDefault();
+});
+
+// --- BOTONES DE MENÚ ---
 startBtn.addEventListener('click', () => {
   if (typeof SoundFX !== 'undefined') SoundFX.init();
   startGame();
@@ -217,10 +254,10 @@ quitBtn.addEventListener('click', () => {
   gameState = 'MENU';
 });
 
-
+// --- FLUJO DEL JUEGO ---
 function startGame() {
-  // Reiniciar mejoras
   Object.keys(playerUpgrades).forEach(k => playerUpgrades[k] = false);
+  updateDashBtn();
   dashCooldown = 0;
   dashTimer = 0;
 
@@ -236,7 +273,7 @@ function startLevel(lvl) {
   currentLevel = lvl;
   waterTank = 100;
   leaksFixed = 0;
-  totalLeaksGoal = 3 + Math.floor((lvl - 1) / 3); // Sube gradualmente de 3 a 9 fugas
+  totalLeaksGoal = 3 + Math.floor((lvl - 1) / 3);
   spawnTimer = 1.0;
   levelBannerTimer = 2.0;
   player.x = 240;
@@ -254,7 +291,6 @@ function startLevel(lvl) {
 function openUpgradeSelection() {
   gameState = 'UPGRADE';
   const available = UPGRADE_POOL.filter(u => !playerUpgrades[u.id]);
-  // Mezclar y tomar 3 opciones
   upgradeChoices = available.sort(() => Math.random() - 0.5).slice(0, 3);
 }
 
@@ -262,6 +298,7 @@ function selectUpgrade(index) {
   const chosen = upgradeChoices[index];
   if (!chosen) return;
   playerUpgrades[chosen.id] = true;
+  updateDashBtn();
   if (typeof SoundFX !== 'undefined') SoundFX.fixSuccess();
   upgradeChoices = [];
   startLevel(currentLevel + 1);
@@ -318,7 +355,6 @@ function tryInteract() {
   }
 }
 
-
 function startMinigame(spot) {
   if (typeof SoundFX !== 'undefined') SoundFX.interact();
   activeLeak = spot;
@@ -345,7 +381,7 @@ function completeMinigame() {
   activeLeak.active = false;
   activeLeak = null;
   leaksFixed++;
-    totalLitersSaved += 45;
+  totalLitersSaved += 45;
   if (currentLevel > bestLevel) bestLevel = currentLevel;
   localStorage.setItem('mcd_totalLiters', totalLitersSaved);
   localStorage.setItem('mcd_bestLevel', bestLevel);
@@ -375,7 +411,7 @@ function completeMinigame() {
 
 function handleRotateDrag() {
   const angle = Math.atan2(mouse.y - 290, mouse.x - 400);
-  if (mgData.lastAngle !== null) {
+  if (mgData.lastAngle !== null && mgData.lastAngle !== undefined) {
     let diff = angle - mgData.lastAngle;
     if (diff > Math.PI) diff -= Math.PI * 2;
     if (diff < -Math.PI) diff += Math.PI * 2;
@@ -390,6 +426,7 @@ function handleRotateDrag() {
 }
 
 function handleMinigameSpace() {
+  if (!activeLeak) return;
   if (activeLeak.type === 'MASH') {
     const fixMult = playerUpgrades.fastFix ? 1.3 : 1.0;
     mgData.progress += 14 * fixMult;
@@ -399,7 +436,9 @@ function handleMinigameSpace() {
 }
 
 function handleMinigameClick() {
+  if (!activeLeak) return;
   if (activeLeak.type === 'TIMING') checkTimingHit();
+  else if (activeLeak.type === 'MASH') handleMinigameSpace();
   else if (activeLeak.type === 'CLICK_HOLES') {
     for (const h of mgData.holes) {
       if (!h.fixed && Math.hypot(mouse.x - h.x, mouse.y - h.y) < 26) {
@@ -423,56 +462,7 @@ function checkTimingHit() {
   }
 }
 
-
-  if (gameState === 'PLAYING') {
-    if (player.isClimbing) {
-      const dir = Math.sign(player.targetY - player.y);
-      player.y += dir * 230 * dt;
-      player.animTimer += dt;
-      if (player.animTimer >= 0.12) {
-        player.animTimer = 0;
-        player.animFrame = (player.animFrame + 1) % 2;
-      }
-      if ((dir < 0 && player.y <= player.targetY) || (dir > 0 && player.y >= player.targetY)) {
-        player.y = player.targetY;
-        player.isClimbing = false;
-        player.animFrame = 0;
-      }
-    } else {
-      let vx = 0;
-      if (keys['KeyA'] || keys['ArrowLeft']) { vx = -1; player.facing = -1; }
-      if (keys['KeyD'] || keys['ArrowRight']) { vx = 1; player.facing = 1; }
-
-      const stairsCenter = stairs.x + stairs.width / 2;
-      if (Math.abs(player.x - stairsCenter) < 45) {
-        if ((keys['KeyW'] || keys['ArrowUp']) && player.floor === 1) {
-          player.x = stairsCenter;
-          player.floor = 2;
-          player.targetY = 260;
-          player.isClimbing = true;
-        } else if ((keys['KeyS'] || keys['ArrowDown']) && player.floor === 2) {
-          player.x = stairsCenter;
-          player.floor = 1;
-          player.targetY = 475;
-          player.isClimbing = true;
-        }
-      }
-
-      player.x += vx * player.speed * dt;
-      player.x = Math.max(55, Math.min(745, player.x));
-      player.isMoving = vx !== 0;
-
-      if (player.isMoving) {
-        player.animTimer += dt;
-        if (player.animTimer >= 0.11) {
-          player.animTimer = 0;
-          player.animFrame = (player.animFrame + 1) % 4;
-        }
-      } else {
-        player.animFrame = 0;
-      }
-    }
-  }
+// --- ACTUALIZACIÓN ---
 function update(dt) {
   if (gameState !== 'PLAYING' && gameState !== 'MINIGAME') return;
   if (levelBannerTimer > 0) levelBannerTimer -= dt;
@@ -496,7 +486,6 @@ function update(dt) {
     } else {
       let vx = 0;
       if (dashTimer > 0) {
-        // Impulso horizontal ultrarrápido de punta a punta
         vx = player.facing;
       } else {
         if (keys['KeyA'] || keys['ArrowLeft']) { vx = -1; player.facing = -1; }
@@ -537,7 +526,7 @@ function update(dt) {
     }
   }
 
-  if (gameState === 'MINIGAME') {
+  if (gameState === 'MINIGAME' && activeLeak) {
     if (activeLeak.type === 'MASH') mgData.progress = Math.max(0, mgData.progress - 22 * dt);
     else if (activeLeak.type === 'TIMING') {
       mgData.cursor += mgData.dir * (1.1 + (currentLevel - 1) * 0.04) * dt;
@@ -570,7 +559,7 @@ function update(dt) {
     activateRandomLeak();
   }
 
-    // Ciclo del evento de lluvia en el Jardín
+  // Ciclo del evento de lluvia en el Jardín
   if (!rainEvent.active) {
     rainEvent.timer -= dt;
     if (rainEvent.timer <= 0) {
@@ -585,12 +574,10 @@ function update(dt) {
     }
   }
 
-
   if (waterTank <= 0) { waterTank = 0; endGame(false); }
 }
 
-
-
+// --- DIBUJO ---
 function drawHouse() {
   if (bgImage.complete && bgImage.naturalWidth > 0) {
     ctx.drawImage(bgImage, 0, 60, 800, 490);
@@ -600,7 +587,6 @@ function drawHouse() {
   }
 }
 
-
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawHouse();
@@ -609,10 +595,10 @@ function draw() {
     ctx.fillStyle = '#f1c40f';
     ctx.font = 'bold 13px Segoe UI';
     ctx.textAlign = 'center';
-    ctx.fillText(player.floor === 1 ? '▲ [W] Subir' : '▼ [S] Bajar', stairs.x + stairs.width / 2, 252);
+    ctx.fillText(player.floor === 1 ? '▲ Subir' : '▼ Bajar', stairs.x + stairs.width / 2, 252);
   }
 
-    const pulse = Math.sin(performance.now() / 160) * 4;
+  const pulse = Math.sin(performance.now() / 160) * 4;
   for (const spot of leakSpots) {
     if (!spot.active) continue;
 
@@ -622,7 +608,7 @@ function draw() {
     ctx.ellipse(spot.x, spot.y, 35 + pulse, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3 gotas de agua cayendo animadas
+    // 3 gotas de agua cayendo
     ctx.fillStyle = '#00f2fe';
     for (let i = 0; i < 3; i++) {
       const dropProgress = ((performance.now() / 450) + i * 0.33) % 1;
@@ -642,12 +628,12 @@ function draw() {
     if (spot.floor === player.floor && Math.abs(player.x - spot.x) < 65 && gameState === 'PLAYING') {
       ctx.fillStyle = '#f1c40f';
       ctx.font = 'bold 14px Segoe UI';
-      ctx.fillText('Presiona [E] para reparar', spot.x, spot.y - 106);
+      ctx.fillText('Presiona [E] / 🔧 para reparar', spot.x, spot.y - 106);
     }
   }
-  // Dibujar Evento de Lluvia en el Jardín
+
+  // Evento de lluvia en el Jardín
   if (rainEvent.active) {
-    // Nube gris/azul sobre el jardín
     ctx.fillStyle = '#90e0ef';
     ctx.beginPath();
     ctx.arc(rainEvent.x - 18, 335, 18, 0, Math.PI * 2);
@@ -655,7 +641,6 @@ function draw() {
     ctx.arc(rainEvent.x + 22, 336, 17, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lluvia cayendo
     ctx.strokeStyle = '#00f2fe';
     ctx.lineWidth = 2;
     for (let i = 0; i < 6; i++) {
@@ -664,7 +649,6 @@ function draw() {
       ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 10); ctx.stroke();
     }
 
-    // Cubeta en el suelo
     ctx.fillStyle = '#f1c40f';
     ctx.fillRect(rainEvent.x - 14, rainEvent.y - 24, 28, 24);
 
@@ -676,11 +660,12 @@ function draw() {
     if (player.floor === 1 && Math.abs(player.x - rainEvent.x) < 65 && gameState === 'PLAYING') {
       ctx.fillStyle = '#2ecc71';
       ctx.font = 'bold 14px Segoe UI';
-      ctx.fillText('Presiona [E] para recolectar (+15% Agua)', rainEvent.x, rainEvent.y - 36);
+      ctx.fillText('Presiona [E] / 🔧 para recolectar (+15% Agua)', rainEvent.x, rainEvent.y - 36);
     }
   }
 
-    const walkFrames = ['walk0', 'walk2', 'walk4', 'walk6'];
+  // Personaje
+  const walkFrames = ['walk0', 'walk2', 'walk4', 'walk6'];
   const climbFrames = ['climb0', 'climb1'];
   let currentKey = 'idle';
   if (player.isClimbing) currentKey = climbFrames[player.animFrame % 2];
@@ -700,13 +685,14 @@ function draw() {
   ctx.restore();
 
   drawHUD();
-    // Indicador de Turbo en la esquina si el jugador lo desbloqueó
+
+  // Indicador de Turbo
   if (playerUpgrades.dash && gameState === 'PLAYING') {
     ctx.fillStyle = dashCooldown <= 0 ? '#2ecc71' : '#95a5a6';
     ctx.font = 'bold 13px Segoe UI';
     ctx.textAlign = 'left';
     ctx.fillText(
-      dashCooldown <= 0 ? '⚡ TURBO [SHIFT]: ¡LISTO!' : `⚡ TURBO: ${Math.ceil(dashCooldown)}s`,
+      dashCooldown <= 0 ? '⚡ TURBO: ¡LISTO!' : `⚡ TURBO: ${Math.ceil(dashCooldown)}s`,
       25, 535
     );
   }
@@ -722,16 +708,13 @@ function draw() {
     ctx.fillText(`Dificultad: +${(currentLevel - 1) * 5}% | Meta: ${totalLeaksGoal} fugas`, 400, 274);
   }
 
-  if (gameState === 'UPGRADE') {
-    drawUpgradeScreen();
-  }
-
+  if (gameState === 'UPGRADE') drawUpgradeScreen();
   if (gameState === 'MINIGAME' && activeLeak) drawMinigame();
-    ctx.fillStyle = '#f1c40f';
+
+  ctx.fillStyle = '#f1c40f';
   ctx.font = 'bold 16px Segoe UI';
   ctx.textAlign = 'center';
   ctx.fillText(`NIVEL ${currentLevel} / ${maxLevels}`, 515, 36);
-
 }
 
 function drawHUD() {
@@ -754,29 +737,29 @@ function drawMinigame() {
   ctx.fillStyle = '#00f2fe'; ctx.font = 'bold 20px Segoe UI'; ctx.textAlign = 'center';
   ctx.fillText(`Reparando: ${activeLeak.name}`, 400, 170);
   ctx.fillStyle = '#bdc3c7'; ctx.font = '14px Segoe UI';
-  ctx.fillText('[ESC] para cancelar', 400, 420);
+  ctx.fillText('[ESC] / ✖ para cancelar', 400, 420);
 
   if (activeLeak.type === 'ROTATE') {
     ctx.fillStyle = '#ffffff'; ctx.font = '16px Segoe UI';
-    ctx.fillText('Mantén CLIC y gira el mouse en círculos alrededor de la llave', 400, 205);
+    ctx.fillText('Mantén presionado y gira alrededor de la llave', 400, 205);
     ctx.save(); ctx.translate(400, 295); ctx.rotate((mgData.progress / 100) * Math.PI * 4);
     ctx.fillStyle = '#e74c3c'; ctx.fillRect(-55, -10, 110, 20); ctx.fillRect(-10, -55, 20, 110);
     ctx.restore();
     drawProgressBar(250, 375, 300, 18, mgData.progress / 100);
   } else if (activeLeak.type === 'MASH') {
     ctx.fillStyle = '#ffffff'; ctx.font = '16px Segoe UI';
-    ctx.fillText('¡Presiona [ESPACIO] rápidamente para apretar la tuerca!', 400, 215);
+    ctx.fillText('¡Toca la pantalla o [ESPACIO] rápido para apretar la tuerca!', 400, 215);
     drawProgressBar(250, 285, 300, 28, mgData.progress / 100);
   } else if (activeLeak.type === 'TIMING') {
     ctx.fillStyle = '#ffffff'; ctx.font = '16px Segoe UI';
-    ctx.fillText(`Presiona [ESPACIO] o CLIC en la zona verde (${mgData.hits}/3)`, 400, 215);
+    ctx.fillText(`Toca o [ESPACIO] en la zona verde (${mgData.hits}/3)`, 400, 215);
     const bx = 230, by = 285, bw = 340, bh = 28;
     ctx.fillStyle = '#2c3e50'; ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = '#2ecc71'; ctx.fillRect(bx + mgData.targetStart * bw, by, mgData.targetWidth * bw, bh);
     ctx.fillStyle = '#f1c40f'; ctx.fillRect(bx + mgData.cursor * bw - 4, by - 5, 8, bh + 10);
   } else if (activeLeak.type === 'CLICK_HOLES') {
     ctx.fillStyle = '#ffffff'; ctx.font = '16px Segoe UI';
-    ctx.fillText('¡Haz CLIC en todas las grietas de la manguera para parcharlas!', 400, 205);
+    ctx.fillText('¡Toca todas las grietas de la manguera para parcharlas!', 400, 205);
     ctx.fillStyle = '#27ae60'; ctx.fillRect(240, 275, 320, 40);
     for (const h of mgData.holes) {
       ctx.fillStyle = h.fixed ? '#95a5a6' : '#00c6ff';
@@ -791,6 +774,7 @@ function drawProgressBar(x, y, w, h, ratio) {
   ctx.fillStyle = '#00f2fe'; ctx.fillRect(x, y, Math.min(1, Math.max(0, ratio)) * w, h);
   ctx.strokeStyle = '#ffffff'; ctx.strokeRect(x, y, w, h);
 }
+
 function drawUpgradeScreen() {
   ctx.fillStyle = 'rgba(10, 20, 28, 0.92)';
   ctx.fillRect(0, 60, 800, 490);
@@ -802,7 +786,7 @@ function drawUpgradeScreen() {
 
   ctx.fillStyle = '#bdc3c7';
   ctx.font = '15px Segoe UI';
-  ctx.fillText('Haz clic en una carta o presiona, [2] o [3]', 400, 148);
+  ctx.fillText('Toca una carta o presiona [1], [2] o [3]', 400, 148);
 
   upgradeChoices.forEach((upg, i) => {
     const cx = 80 + i * 225;
@@ -824,7 +808,6 @@ function drawUpgradeScreen() {
     ctx.font = 'bold 17px Segoe UI';
     ctx.fillText(upg.name, cx + cw / 2, cy + 68);
 
-    // Dividir descripción en líneas cortas
     ctx.fillStyle = '#ecf0f1';
     ctx.font = '14px Segoe UI';
     const words = upg.desc.split(' ');
@@ -843,6 +826,7 @@ function drawUpgradeScreen() {
   });
 }
 
+// --- BUCLE PRINCIPAL ---
 function gameLoop(timestamp) {
   const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
   lastTime = timestamp;
