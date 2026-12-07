@@ -293,3 +293,19 @@ kbd {
 .touch-btn, .btn, canvas {
   touch-action: none;
 }
+@media ((pointer: coarse) or (max-width: 900px)) and (orientation: landscape) {
+  html, body {
+    height: var(--vh, 100vh);
+    overflow: hidden;
+  }
+
+  /* El mapa completo cabe en la altura visible y deja espacio a los lados para los botones */
+  .game-container {
+    width: min(calc(100vw - 300px), calc(var(--vh, 100vh) * 800 / 550));
+  }
+
+  .direction-pad, .action-pad {
+    bottom: 50%;
+    transform: translateY(50%);
+  }
+}
