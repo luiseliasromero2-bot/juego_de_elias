@@ -839,3 +839,10 @@ function gameLoop(timestamp) {
 // Evita el menú de "copiar" y la selección de texto al mantener presionado
 document.addEventListener('selectstart', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
+// Mide la altura real visible (sin la barra del navegador)
+function fitGame() {
+  document.documentElement.style.setProperty('--vh', window.innerHeight + 'px');
+}
+window.addEventListener('resize', fitGame);
+window.addEventListener('orientationchange', fitGame);
+fitGame();
